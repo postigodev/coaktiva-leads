@@ -13,7 +13,7 @@ The system must run locally in dry-run mode without real external credentials.
 Core flow:
 
 ```txt
-CSV / manual import / campaign source
+canonical CSV / manual import / campaign source
 → lead and contact normalization
 → WhatsApp template outreach or inbound message
 → conversation state machine
@@ -41,7 +41,7 @@ The MVP must support:
 2. running safely with `DRY_RUN=true`
 3. SQLite migrations
 4. lead/contact storage
-5. CSV lead import
+5. canonical CSV lead import
 6. phone and email normalization
 7. lead/contact deduplication
 8. WhatsApp webhook verification
@@ -88,7 +88,7 @@ Initial stack:
 * `database/sql`
 * explicit SQL migrations
 * `.env`
-* CSV import
+* canonical CSV import
 * structured logging with `slog`
 * standard Go tests
 * `httptest` for HTTP handlers
@@ -410,7 +410,11 @@ Expected behavior:
 9. create review task when needed
 10. write audit events
 
-## CSV Import
+## Canonical CSV Import
+
+The canonical CSV is the normalized import format accepted by the core import service. It is not necessarily the raw format received from each business source.
+
+Raw source files should be transformed into canonical import rows before entering the core service. Source-specific fields must not become core product concepts unless the product model explicitly needs them.
 
 Sample input:
 
@@ -428,6 +432,31 @@ Email, Correo
 Fuente, Source
 Campaña, Campaign
 ```
+
+Optional identity columns may be accepted by parsers and kept in audit payloads without adding database columns yet:
+
+```txt
+Cedula, Cédula
+ExternalID, ExternalIDValue
+```
+
+These map to canonical `LeadImportRow` fields:
+
+```txt
+ExternalIDType
+ExternalIDValue
+RawSource
+```
+
+Raw Ximena XLSX source:
+
+```txt
+Hoja1: Nombre, Cedula, TELEFONOS, CALIFICACION
+Hoja2: Nombre, Cedula, CORREO
+join key: Cedula
+```
+
+This raw XLSX source should later be parsed by a source-specific adapter into canonical `LeadImportRow` values. XLSX parsing is not required for the current MVP slice, and raw fields such as `Cedula`, `CALIFICACION`, `TELEFONOS`, or `CORREO` should not leak as core lead/contact model concepts.
 
 Import behavior:
 
@@ -549,7 +578,7 @@ Required tests:
 * admin auth middleware
 * phone normalization
 * email normalization
-* CSV import parsing
+* canonical CSV import parsing
 * duplicate lead/contact handling
 * intent classifier
 * opt-out behavior

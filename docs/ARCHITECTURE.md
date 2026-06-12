@@ -22,7 +22,7 @@ dry-run mode records what would have happened.
 External systems:
 
 ```txt
-CSV / manual base
+canonical CSV / manual base
 Meta Ads / Google Ads / TikTok Ads
 WhatsApp Cloud API
 optional LLM
@@ -46,9 +46,9 @@ HTTP API
 ### Import Flow
 
 ```txt
-CSV file
+canonical CSV or source adapter
 → admin import endpoint
-→ parse rows
+→ parse into canonical LeadImportRow values
 → normalize phone/email
 → create import batch
 → create/update lead
@@ -183,7 +183,8 @@ Owns lead intake behavior.
 
 Responsibilities:
 
-* lead import service
+* canonical lead import service
+* source-specific import adapters
 * inbound message service
 * deterministic classifier
 * decision service
@@ -193,6 +194,16 @@ Responsibilities:
 * audit event creation
 
 This is where most business logic belongs.
+
+The core import service operates on canonical `LeadImportRow` values. The canonical CSV parser is one adapter into that shape. Ximena's current raw XLSX file is a future source-specific adapter:
+
+```txt
+Hoja1: Nombre, Cedula, TELEFONOS, CALIFICACION
+Hoja2: Nombre, Cedula, CORREO
+join key: Cedula
+```
+
+That XLSX adapter should join rows by `Cedula` and emit canonical `LeadImportRow` records before core import. Raw fields such as `Cedula`, `CALIFICACION`, `TELEFONOS`, and `CORREO` should stay at the adapter edge and not become core product model concepts.
 
 ### `internal/whatsapp`
 

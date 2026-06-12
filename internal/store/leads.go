@@ -27,6 +27,13 @@ type UpsertLeadContactParams struct {
 	Valid           bool
 }
 
+type UpdateLeadBasicParams struct {
+	ID       int64
+	Name     string
+	Source   string
+	Campaign string
+}
+
 func (s *Store) CreateLead(ctx context.Context, params CreateLeadParams) (domain.Lead, error) {
 	status := params.Status
 	if status == "" {
@@ -76,6 +83,44 @@ func (s *Store) FindLeadByContact(ctx context.Context, contactType domain.Contac
 	return scanLead(s.db.QueryRowContext(ctx, selectLeadSQL+`
 JOIN lead_contacts lc ON lc.lead_id = leads.id
 WHERE lc.type = ? AND lc.value_normalized = ?`, contactType, normalizedValue))
+}
+
+func (s *Store) UpdateLeadBasic(ctx context.Context, params UpdateLeadBasicParams) (domain.Lead, bool, error) {
+	current, err := s.GetLeadByID(ctx, params.ID)
+	if err != nil {
+		return domain.Lead{}, false, err
+	}
+
+	name := firstNonEmpty(params.Name, current.Name)
+	source := firstNonEmpty(params.Source, current.Source)
+	campaign := firstNonEmpty(params.Campaign, current.Campaign)
+	changed := name != current.Name || source != current.Source || campaign != current.Campaign
+	if !changed {
+		return current, false, nil
+	}
+
+	_, err = s.db.ExecContext(ctx, `
+UPDATE leads
+SET name = ?,
+    source = ?,
+    campaign = ?,
+    updated_at = datetime('now')
+WHERE id = ?`,
+		name,
+		source,
+		campaign,
+		params.ID,
+	)
+	if err != nil {
+		return domain.Lead{}, false, fmt.Errorf("update lead basic fields: %w", err)
+	}
+
+	updated, err := s.GetLeadByID(ctx, params.ID)
+	if err != nil {
+		return domain.Lead{}, false, err
+	}
+
+	return updated, true, nil
 }
 
 func (s *Store) UpsertLeadContact(ctx context.Context, params UpsertLeadContactParams) (domain.LeadContact, error) {
@@ -261,4 +306,12 @@ func boolToInt(value bool) int {
 	}
 
 	return 0
+}
+
+func firstNonEmpty(value, fallback string) string {
+	if value != "" {
+		return value
+	}
+
+	return fallback
 }

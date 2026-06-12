@@ -1,0 +1,5 @@
+Nombre,Telefono,Email,Fuente,Campaña
+Maria Valida,0991234567,maria@example.com,meta,junio-consulta
+Maria Duplicada,+593991234567,maria.duplicada@example.com,meta,junio-consulta
+Carlos Email,,carlos@example.com,referido,email-only
+Fila Invalida,12345,no-es-email,meta,junio-consulta

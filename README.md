@@ -11,7 +11,7 @@ Early MVP.
 The first goal is a local, dry-run-safe vertical slice:
 
 ```txt
-CSV import
+canonical CSV import
 → lead/contact normalization
 → dry-run WhatsApp template outreach
 → simulated WhatsApp inbound message
@@ -33,7 +33,7 @@ Campaign setup in Meta, Google Ads, or TikTok happens outside this service. This
 
 MVP scope:
 
-* CSV lead import
+* canonical CSV lead import
 * phone and email normalization
 * lead/contact deduplication
 * SQLite persistence
@@ -154,12 +154,24 @@ curl http://localhost:8080/admin/leads \
 
 ## Demo: Import Leads
 
+The CSV shown here is the canonical normalized import format for the app. Raw business files should be converted into this shape before entering the core import service.
+
 Sample CSV:
 
 ```csv
 Nombre,Telefono,Email,Fuente,Campaña
 Maria,+593991234567,maria@example.com,meta,junio-consulta
 ```
+
+Raw Ximena XLSX source is a future source-specific adapter, not the core import model:
+
+```txt
+Hoja1: Nombre, Cedula, TELEFONOS, CALIFICACION
+Hoja2: Nombre, Cedula, CORREO
+join key: Cedula
+```
+
+That adapter should later emit canonical `LeadImportRow` values. Raw XLSX fields such as `Cedula`, `CALIFICACION`, `TELEFONOS`, and `CORREO` should not leak as core lead/contact concepts.
 
 Request:
 
