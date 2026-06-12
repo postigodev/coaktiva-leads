@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -8,6 +9,7 @@ import (
 
 	"github.com/akumagamer123/coaktiva-leads/internal/config"
 	"github.com/akumagamer123/coaktiva-leads/internal/httpapi"
+	"github.com/akumagamer123/coaktiva-leads/internal/store"
 )
 
 func main() {
@@ -18,6 +20,17 @@ func main() {
 		logger.Error("failed to load config", "error", err)
 		os.Exit(1)
 	}
+
+	dbStore, err := store.Open(context.Background(), cfg)
+	if err != nil {
+		logger.Error("failed to open store", "error", err)
+		os.Exit(1)
+	}
+	defer func() {
+		if err := dbStore.Close(); err != nil {
+			logger.Error("failed to close store", "error", err)
+		}
+	}()
 
 	addr := fmt.Sprintf(":%s", cfg.Port)
 	server := &http.Server{
